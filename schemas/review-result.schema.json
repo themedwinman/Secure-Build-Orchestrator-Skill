@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/secure-build-orchestrator/review-result.schema.json",
+  "title": "Secure Build Orchestrator review result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "blockers", "advisories", "security_findings", "acceptance_criteria_status", "recommended_next_action"],
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "evidence", "impact", "remediation"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Z][A-Z0-9_-]{1,31}-[0-9]{3,6}$"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 300},
+        "evidence": {"type": "string", "minLength": 1, "maxLength": 8000},
+        "impact": {"type": "string", "minLength": 1, "maxLength": 4000},
+        "remediation": {"type": "string", "minLength": 1, "maxLength": 4000},
+        "path": {"type": ["string", "null"], "maxLength": 1024}
+      }
+    }
+  },
+  "properties": {
+    "verdict": {"enum": ["pass", "block"]},
+    "blockers": {"type": "array", "maxItems": 200, "items": {"$ref": "#/$defs/finding"}},
+    "advisories": {"type": "array", "maxItems": 200, "items": {"$ref": "#/$defs/finding"}},
+    "security_findings": {"type": "array", "maxItems": 200, "items": {"$ref": "#/$defs/finding"}},
+    "acceptance_criteria_status": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criterion", "status", "evidence"],
+        "properties": {
+          "criterion": {"type": "string", "minLength": 1, "maxLength": 1000},
+          "status": {"enum": ["met", "unmet", "unverifiable", "not_applicable"]},
+          "evidence": {"type": "string", "minLength": 1, "maxLength": 8000}
+        }
+      }
+    },
+    "recommended_next_action": {"type": "string", "minLength": 1, "maxLength": 4000}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"verdict": {"const": "pass"}}},
+      "then": {"properties": {"blockers": {"maxItems": 0}}}
+    },
+    {
+      "if": {"properties": {"verdict": {"const": "block"}}},
+      "then": {"properties": {"blockers": {"minItems": 1}}}
+    }
+  ]
+}
+

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "checks": [
+    {
+      "id": "repository-verifier",
+      "command": ["python", "scripts/verify", "--phase"],
+      "required": true,
+      "timeout_seconds": 300,
+      "cwd": "."
+    }
+  ]
+}

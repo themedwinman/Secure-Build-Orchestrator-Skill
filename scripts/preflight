@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Classify risk and detect commit/protected-path drift before delegation."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+from pathlib import Path
+
+from common import SafetyError, classify_risk, git, is_protected, json_print, regular_file, workspace_dir
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="Produce machine-readable SBO risk and repository preflight evidence.")
+    p.add_argument("--workspace", required=True)
+    p.add_argument("--expected-commit", help="Full 40-64 hexadecimal object ID expected at HEAD")
+    p.add_argument("--feature", action="append", default=[], help="Risk feature; repeat as needed")
+    p.add_argument("--disposable", action="store_true")
+    p.add_argument("--changed", action="append", default=[], help="Changed relative path to classify as protected")
+    p.add_argument("--host-policy", default=os.environ.get("SBO_HOST_POLICY"))
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    try:
+        workspace = workspace_dir(args.workspace)
+        head = git(workspace, "rev-parse", "HEAD")
+        if args.expected_commit and (not re.fullmatch(r"[0-9a-fA-F]{40,64}", args.expected_commit) or head.lower() != args.expected_commit.lower()):
+            json_print({"status": "blocked", "reason": "expected_commit_mismatch", "expected_commit": args.expected_commit, "head_commit": head})
+            return 3
+        host_policy = None
+        if args.host_policy:
+            raw = Path(args.host_policy).expanduser()
+            if not raw.is_absolute():
+                raise SafetyError("host policy path must be absolute")
+            host_policy = str(regular_file(raw))
+        protected = sorted(path for path in args.changed if is_protected(path))
+        risk = classify_risk(args.feature, disposable=args.disposable)
+        json_print({"status": "pass", "risk_tier": risk, "head_commit": head, "host_policy": host_policy, "protected_paths": protected, "requires_frontier_review": bool(protected)})
+        return 0
+    except SafetyError as exc:
+        print(f"preflight: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+

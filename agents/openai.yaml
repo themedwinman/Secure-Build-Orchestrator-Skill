@@ -1,0 +1,8 @@
+interface:
+  display_name: "Secure Build Orchestrator"
+  short_description: "Evidence-bound secure build orchestration"
+  default_prompt: "Use $secure-build-orchestrator to execute one bounded project phase with risk-based gates and verified evidence."
+
+policy:
+  allow_implicit_invocation: true
+

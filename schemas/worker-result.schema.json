@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/secure-build-orchestrator/worker-result.schema.json",
+  "title": "Secure Build Orchestrator worker result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "summary", "files_changed", "commands_run", "tests_claimed", "blockers", "questions_or_escalations"],
+  "properties": {
+    "status": {"enum": ["success", "blocked", "needs_input", "failed"]},
+    "summary": {"type": "string", "minLength": 1, "maxLength": 4000},
+    "files_changed": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {"type": "string", "minLength": 1, "maxLength": 1024}
+    },
+    "commands_run": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {"type": "string", "minLength": 1, "maxLength": 4000}
+    },
+    "tests_claimed": {
+      "description": "Informational worker claims only; never verification evidence.",
+      "type": "array",
+      "maxItems": 200,
+      "items": {"type": "string", "minLength": 1, "maxLength": 4000}
+    },
+    "blockers": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {"type": "string", "minLength": 1, "maxLength": 4000}
+    },
+    "questions_or_escalations": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {"type": "string", "minLength": 1, "maxLength": 4000}
+    }
+  }
+}
+
